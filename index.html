@@ -261,6 +261,72 @@
   #l-text .unlock-line { margin-top: 14px; font-weight: 800; font-size: clamp(1rem, 4vw, 1.3rem); color: #0b3b2c; background: #d9fff1; border-radius: 999px; padding: 10px 22px; }
   #l-text .btn-primary { margin-top: 28px; }
   #l-skip { position: absolute; top: 16px; right: 16px; z-index: 5; }
+  /* ---------- WERKSTATT ---------- */
+  #workshop-screen { padding: 8px 10px 4px; }
+  .ws-hint { color: var(--gold); font-weight: 700; font-size: .9rem; text-align: center; padding: 4px 12px 6px; min-height: 2.6em; }
+  .ws-stage { flex: 1; display: flex; gap: 8px; width: 100%; min-height: 0; }
+  .ws-yard { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; min-width: 0; }
+  #ws-svg { height: 100%; width: 100%; }
+  .slot-ghost { opacity: .13; filter: grayscale(1) brightness(1.8); }
+  .slot-ghost.target { opacity: .4; animation: targetPulse .9s ease-in-out infinite; }
+  @keyframes targetPulse { 50% { opacity: .78; } }
+  .placed { animation: placedIn .35s ease-out; }
+  @keyframes placedIn { from { opacity: 0; } to { opacity: 1; } }
+
+  .screw .head { fill: #39406b; stroke: var(--gold); stroke-width: 2.5; }
+  .screw .slit { stroke: var(--gold); stroke-width: 2.5; stroke-linecap: round; }
+  .screw.hot .head { animation: screwPulse .8s ease-in-out infinite; }
+  @keyframes screwPulse { 50% { stroke: #fff3c9; r: 11; } }
+  .screw.done .head { fill: var(--mint); stroke: #0b3b2c; }
+  .screw.done .slit { stroke: #0b3b2c; }
+  .screw.spin { animation: screwSpin .7s linear; transform-origin: center; transform-box: fill-box; }
+  @keyframes screwSpin { to { transform: rotate(720deg); } }
+  #ws-fuel-port .ring { fill: #39406b; stroke: var(--gold); stroke-width: 2.5; }
+  #ws-fuel-port.hot .ring { animation: screwPulse .8s ease-in-out infinite; }
+  #ws-fuel-port.done .ring { fill: var(--mint); stroke: #0b3b2c; }
+
+  .ws-tray { width: 176px; flex: 0 0 auto; background: rgba(38, 45, 85, .55); border-radius: var(--radius); padding: 10px; overflow-y: auto; }
+  .ws-tray-label { font-size: .7rem; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; color: var(--gold); margin-bottom: 8px; }
+  .ws-items { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .piece {
+    background: var(--card); border-radius: 14px; padding: 6px 4px; height: 60px;
+    display: flex; align-items: center; justify-content: center; cursor: grab; touch-action: none;
+    transition: transform .12s;
+  }
+  .piece:active { transform: scale(.94); }
+  .piece svg { max-height: 100%; max-width: 100%; }
+  .ws-empty { color: var(--ink-dim); font-size: .8rem; font-weight: 700; text-align: center; padding: 14px 4px; }
+
+  .ws-belt { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 6px 12px 10px; min-height: 76px; }
+  .tool {
+    background: var(--card); border: 3px solid transparent; border-radius: 16px; padding: 6px 12px;
+    display: none; align-items: center; gap: 8px; cursor: grab; touch-action: none; font-weight: 800; font-size: .82rem;
+    transition: transform .12s, border-color .2s;
+  }
+  .tool.avail { display: flex; }
+  .tool.ready { border-color: var(--gold); }
+  .tool.spent { opacity: .35; pointer-events: none; }
+  .tool:active { transform: scale(.94); }
+  .tool svg { height: 42px; width: auto; }
+
+  .ws-gauge {
+    position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+    width: 24px; height: 124px; border: 3px solid #4a538c; border-radius: 999px;
+    background: #171c3d; overflow: hidden; display: none;
+  }
+  .ws-gauge.show { display: block; }
+  .ws-gauge i { position: absolute; bottom: 0; left: 0; width: 100%; height: 0; background: linear-gradient(0deg, var(--coral), var(--gold)); transition: height 2.4s linear; }
+
+  .drag-ghost { position: fixed; z-index: 50; pointer-events: none; transform: translate(-50%, -50%); filter: drop-shadow(0 8px 16px rgba(0,0,0,.5)); }
+  .drag-ghost svg { height: 76px; width: auto; }
+  .drag-ghost.snapping { transition: left .2s ease-out, top .2s ease-out, opacity .2s .12s; opacity: 0; }
+
+  @media (max-width: 720px) {
+    .ws-stage { flex-direction: column; }
+    .ws-tray { width: 100%; flex: 0 0 auto; max-height: 106px; order: 2; }
+    .ws-items { grid-template-columns: repeat(5, minmax(52px, 1fr)); }
+    .piece { height: 50px; }
+  }
 </style>
 </head>
 <body>
@@ -345,6 +411,21 @@
       <path d="M8 28 Q22 32 36 28" fill="none" stroke="#2c3260" stroke-width="2"/>
       <path d="M22 36 C31 44 29 53 22 61 C15 53 13 44 22 36 Z" fill="url(#flame)"/>
       <path d="M22 42 C26 47 25 52 22 56 C19 52 18 47 22 42 Z" fill="#fff3c9"/>
+    </symbol>
+    <symbol id="t-drill" viewBox="0 0 80 80">
+      <rect x="14" y="16" width="40" height="26" rx="9" fill="#ffc93c" stroke="#b77b12" stroke-width="3"/>
+      <path d="M24 42 L22 70 L44 70 L42 42 Z" fill="#f5a623" stroke="#b77b12" stroke-width="3" stroke-linejoin="round"/>
+      <rect x="20" y="60" width="26" height="12" rx="4" fill="#39406b"/>
+      <rect x="52" y="24" width="12" height="10" rx="3" fill="#5d668f" stroke="#2c3260" stroke-width="2"/>
+      <path d="M64 29 L76 26 L76 32 Z" fill="#a7aed6" stroke="#2c3260" stroke-width="2" stroke-linejoin="round"/>
+      <circle cx="34" cy="29" r="5" fill="#101635"/>
+    </symbol>
+    <symbol id="t-can" viewBox="0 0 80 80">
+      <rect x="14" y="20" width="46" height="50" rx="8" fill="#ff6b6b" stroke="#a63030" stroke-width="3"/>
+      <rect x="24" y="12" width="20" height="10" rx="4" fill="#a63030"/>
+      <path d="M60 30 L74 24 L74 34 L60 40 Z" fill="#a63030"/>
+      <circle cx="37" cy="46" r="12" fill="#fff3c9"/>
+      <path d="M37 38 C42 44 44 48 41 52 C38 56 34 54 33 50 C32 46 34 42 37 38 Z" fill="#ff8a3c"/>
     </symbol>
   </defs>
 </svg>
@@ -440,7 +521,7 @@
     <div class="r-name" id="reward-name">Triebwerk 1</div>
     <div class="r-progress" id="reward-progress">1 von 10 Teilen</div>
   </div>
-  <button class="btn btn-primary" id="btn-rocket-done">Deine Rakete ist fertig! 🚀</button>
+  <button class="btn btn-primary" id="btn-rocket-done">Alle Teile da – ab in die Werkstatt! 🔧</button>
   <button class="btn btn-primary" id="btn-again">Nochmal! 🔁</button>
   <button class="btn btn-ghost" id="btn-end-home">Zur Startseite</button>
 </div>
@@ -459,9 +540,44 @@
   <div class="rocket-sub" id="rocket-sub"></div>
   <div id="rocket-view"></div>
   <div class="champ-badge" id="champ-badge"></div>
+  <button class="btn btn-primary" id="btn-build" style="display:none">Rakete zusammenbauen 🔧</button>
   <button class="btn btn-primary" id="btn-launch">Rakete starten! 🚀</button>
   <button class="btn btn-ghost" id="btn-replay" style="display:none">Start nochmal ansehen 🎬</button>
   <button class="btn btn-ghost" id="btn-rocket-home">Zur Startseite</button>
+</div>
+
+<!-- WERKSTATT -->
+<div id="workshop-screen" class="screen">
+  <div class="hud">
+    <div class="stars-live">🔧 Werkstatt</div>
+    <button class="quit" id="btn-ws-quit" title="Später weiterbauen">✕</button>
+  </div>
+  <div class="ws-hint" id="ws-hint">Zieh die Teile aus dem Lager an die richtige Stelle!</div>
+  <div class="ws-stage">
+    <div class="ws-tray">
+      <div class="ws-tray-label" id="ws-tray-label">Teilelager</div>
+      <div class="ws-items" id="ws-items"></div>
+    </div>
+    <div class="ws-yard">
+      <svg id="ws-svg" viewBox="0 0 300 468" xmlns="http://www.w3.org/2000/svg">
+        <g id="ws-slots"></g>
+        <g id="ws-screws"></g>
+        <g id="ws-fuel-port" style="display:none">
+          <circle class="ring" cx="0" cy="0" r="13"/>
+          <text x="0" y="5" text-anchor="middle" font-size="14">⛽</text>
+        </g>
+      </svg>
+      <div class="ws-gauge" id="ws-gauge"><i id="ws-fuel-level"></i></div>
+    </div>
+  </div>
+  <div class="ws-belt">
+    <div class="tool" id="ws-tool-drill" data-tool="drill">
+      <svg viewBox="0 0 80 80"><use href="#t-drill"/></svg><span>Akkuschrauber</span>
+    </div>
+    <div class="tool" id="ws-tool-can" data-tool="can">
+      <svg viewBox="0 0 80 80"><use href="#t-can"/></svg><span>Tank füllen</span>
+    </div>
+  </div>
 </div>
 
 <!-- START-ANIMATION -->
@@ -518,24 +634,28 @@
   ];
   // Position jedes Teils in der Gesamtrakete (Reihenfolge = Zeichenebenen)
   const ASSEMBLY = [
-    { id: 'pl', attrs: 'x="14" y="44" width="100" height="74"' },
-    { id: 'pr', attrs: 'x="186" y="44" width="100" height="74" transform="scale(-1,1) translate(-472,0)"' },
-    { id: 'sp', attrs: 'x="110" y="8" width="80" height="66"' },
-    { id: 's1', attrs: 'x="100" y="70" width="100" height="84"' },
-    { id: 's2', attrs: 'x="95" y="150" width="110" height="84"' },
-    { id: 'mo', attrs: 'x="90" y="230" width="120" height="88"' },
-    { id: 's3', attrs: 'x="85" y="314" width="130" height="96"' },
-    { id: 't1', attrs: 'x="94" y="400" width="44" height="64"' },
-    { id: 't2', attrs: 'x="128" y="404" width="44" height="64"' },
-    { id: 't3', attrs: 'x="162" y="400" width="44" height="64"' }
+    { id: 'pl', x: 14, y: 44, w: 100, h: 74 },
+    { id: 'pr', x: 186, y: 44, w: 100, h: 74, transform: 'scale(-1,1) translate(-472,0)' },
+    { id: 'sp', x: 110, y: 8, w: 80, h: 66 },
+    { id: 's1', x: 100, y: 70, w: 100, h: 84 },
+    { id: 's2', x: 95, y: 150, w: 110, h: 84 },
+    { id: 'mo', x: 90, y: 230, w: 120, h: 88 },
+    { id: 's3', x: 85, y: 314, w: 130, h: 96 },
+    { id: 't1', x: 94, y: 400, w: 44, h: 64 },
+    { id: 't2', x: 128, y: 404, w: 44, h: 64 },
+    { id: 't3', x: 162, y: 400, w: 44, h: 64 }
   ];
+  const partOf = id => PARTS.find(p => p.id === id);
+  const useTag = (slot, cls) =>
+    `<use href="#${partOf(slot.id).sym}" x="${slot.x}" y="${slot.y}" width="${slot.w}" height="${slot.h}"` +
+    ` class="${cls}"${slot.transform ? ` transform="${slot.transform}"` : ''}/>`;
+
   function rocketSVG(ownedCount, showGhosts) {
     const owned = new Set(PARTS.slice(0, ownedCount).map(p => p.id));
-    const uses = ASSEMBLY.map(a => {
-      const has = owned.has(a.id);
+    const uses = ASSEMBLY.map(slot => {
+      const has = owned.has(slot.id);
       if (!has && !showGhosts) return '';
-      const part = PARTS.find(p => p.id === a.id);
-      return `<use href="#${part.sym}" ${a.attrs} class="${has ? '' : 'ghost'}"/>`;
+      return useTag(slot, has ? '' : 'ghost');
     }).join('');
     return `<svg viewBox="0 0 300 468" xmlns="http://www.w3.org/2000/svg">${uses}</svg>`;
   }
@@ -551,13 +671,14 @@
     if (existing && existing.players && existing.players.length) return existing;
     const oldName = store.get('rc_name', 'Alfonso');
     const oldHistory = store.get('rc_history', []);
-    return { players: [{ id: Date.now(), name: oldName, history: oldHistory, parts: 0, rockets: 0 }], active: null };
+    return { players: [{ id: Date.now(), name: oldName, history: oldHistory, parts: 0, rockets: 0, built: false }], active: null };
   }
   const state = migrate();
   if (!state.active || !state.players.some(p => p.id === state.active)) state.active = state.players[0].id;
   // Champions aus Version 3 behalten ihre freigeschalteten Level
   state.players.forEach(p => {
     if (p.rockets === undefined) p.rockets = p.champion ? 2 : 0;
+    if (p.built === undefined) p.built = false;
     delete p.champion;
   });
   const save = () => store.set(LS_KEY, state);
@@ -572,7 +693,7 @@
 
   // ---------- Elemente ----------
   const $ = id => document.getElementById(id);
-  const screens = { start: $('start-screen'), challenge: $('challenge-screen'), end: $('end-screen'), record: $('record-screen'), rocket: $('rocket-screen') };
+  const screens = { start: $('start-screen'), challenge: $('challenge-screen'), end: $('end-screen'), record: $('record-screen'), rocket: $('rocket-screen'), workshop: $('workshop-screen') };
   function showScreen(name) {
     Object.values(screens).forEach(s => s.classList.remove('active'));
     screens[name].classList.add('active');
@@ -641,6 +762,20 @@
       osc.start(t); osc.stop(t + 1);
       tone(1200, 0.12, 'square', 0.16);
     },
+    drill: () => {
+      if (!audioCtx) return;
+      const t = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(90, t);
+      osc.frequency.linearRampToValueAtTime(150, t + 0.5);
+      osc.frequency.linearRampToValueAtTime(70, t + 0.7);
+      gain.gain.setValueAtTime(0.16, t);
+      gain.gain.linearRampToValueAtTime(0.001, t + 0.75);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + 0.75);
+    },
+    pour: () => { for (let i = 0; i < 14; i++) tone(300 + Math.random() * 500, 0.13, 'triangle', 0.07, i * 0.16); },
     fanfare: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.35, 'triangle', 0.24, i * 0.15))
   };
 
@@ -672,7 +807,7 @@
     add.addEventListener('click', () => {
       const input = prompt('Wie heißt der neue Spieler?');
       if (!input || !input.trim()) return;
-      const p = { id: Date.now(), name: input.trim(), history: [], parts: 0, rockets: 0 };
+      const p = { id: Date.now(), name: input.trim(), history: [], parts: 0, rockets: 0, built: false };
       state.players.push(p); state.active = p.id; save();
       renderPlayers(); renderLocks();
     });
@@ -941,14 +1076,213 @@
     $('rocket-title').textContent = `🚀 ${p.name}s Rakete`;
     $('rocket-view').innerHTML = rocketSVG(p.parts, true);
     const complete = p.parts === PARTS.length;
-    $('rocket-sub').textContent = complete
-      ? 'Alle Teile gesammelt – startklar auf der Rampe!'
-      : `${p.parts} von ${PARTS.length} Teilen gesammelt`;
-    $('btn-launch').style.display = complete ? 'inline-block' : 'none';
+    $('rocket-sub').textContent = !complete
+      ? `${p.parts} von ${PARTS.length} Teilen gesammelt`
+      : p.built
+        ? 'Zusammengebaut, verschraubt, vollgetankt – startklar!'
+        : 'Alle Teile da! Ab in die Werkstatt zum Zusammenbauen.';
+    $('btn-build').style.display = complete && !p.built ? 'inline-block' : 'none';
+    $('btn-launch').style.display = complete && p.built ? 'inline-block' : 'none';
     $('btn-replay').style.display = p.rockets > 0 ? 'inline-block' : 'none';
     $('champ-badge').style.display = p.rockets > 0 ? 'block' : 'none';
     $('champ-badge').textContent = `🏆 ${p.rockets} Rakete${p.rockets === 1 ? '' : 'n'} auf dem Planeten gelandet`;
   }
+
+  // ---------- Werkstatt ----------
+  const SCREWS = [
+    { x: 150, y: 74 }, { x: 150, y: 154 }, { x: 150, y: 234 }, { x: 150, y: 316 },
+    { x: 105, y: 81 }, { x: 195, y: 81 }
+  ];
+  const FUEL_PORT = { x: 196, y: 196 };
+  const SNAP_TOLERANCE = 95;
+  const wsSvg = $('ws-svg');
+  const wsPlaced = new Set();
+  let wsTightened = 0;
+  let wsPhase = 'build';
+  let drag = null;
+
+  const svgToScreen = (x, y) => {
+    const pt = wsSvg.createSVGPoint();
+    pt.x = x; pt.y = y;
+    return pt.matrixTransform(wsSvg.getScreenCTM());
+  };
+  const slotCenter = slot => svgToScreen(slot.x + slot.w / 2, slot.y + slot.h / 2);
+  const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const traySVG = slot => {
+    const part = partOf(slot.id);
+    const inner = `<use href="#${part.sym}" width="${slot.w}" height="${slot.h}"/>`;
+    return `<svg viewBox="${part.vb}">${part.mirror
+      ? `<g transform="scale(-1,1) translate(-${slot.w},0)">${inner}</g>` : inner}</svg>`;
+  };
+
+  function openWorkshop() {
+    ensureAudio();
+    wsPlaced.clear(); wsTightened = 0; wsPhase = 'build';
+    $('ws-hint').textContent = 'Zieh die Teile aus dem Lager an die richtige Stelle!';
+    $('ws-slots').innerHTML = ASSEMBLY.map(s => `<g data-layer="${s.id}">${useTag(s, 'slot-ghost')}</g>`).join('');
+    $('ws-screws').innerHTML = SCREWS.map((s, i) =>
+      `<g class="screw" data-screw="${i}" style="display:none">
+         <circle class="head" cx="${s.x}" cy="${s.y}" r="9"/>
+         <path class="slit" d="M${s.x - 4} ${s.y} H${s.x + 4} M${s.x} ${s.y - 4} V${s.y + 4}"/>
+       </g>`).join('');
+    $('ws-fuel-port').setAttribute('transform', `translate(${FUEL_PORT.x} ${FUEL_PORT.y})`);
+    $('ws-fuel-port').style.display = 'none';
+    $('ws-fuel-port').classList.remove('done');
+    $('ws-gauge').classList.remove('show');
+    $('ws-fuel-level').style.height = '0';
+    ['ws-tool-drill', 'ws-tool-can'].forEach(id => { $(id).className = 'tool'; $(id).style.opacity = ''; });
+    renderWorkshopTray();
+    showScreen('workshop');
+  }
+
+  function renderWorkshopTray() {
+    const open = ASSEMBLY.filter(s => !wsPlaced.has(s.id)).sort(() => Math.random() - 0.5);
+    $('ws-tray-label').textContent = `Teilelager · ${open.length} übrig`;
+    $('ws-items').innerHTML = open.length
+      ? open.map(s => `<div class="piece" data-piece="${s.id}" title="${partOf(s.id).name}">${traySVG(s)}</div>`).join('')
+      : '<div class="ws-empty">Alle Teile verbaut 🎉</div>';
+  }
+
+  function startDrag(e, kind, sourceEl, pieceId) {
+    ensureAudio();
+    const ghost = document.createElement('div');
+    ghost.className = 'drag-ghost';
+    ghost.innerHTML = sourceEl.querySelector('svg').outerHTML;
+    document.body.appendChild(ghost);
+    drag = { kind, pieceId, ghost, sourceEl };
+    sourceEl.style.opacity = '.25';
+    moveGhost(e);
+    highlightTargets();
+  }
+  function moveGhost(e) {
+    if (!drag) return;
+    drag.ghost.style.left = e.clientX + 'px';
+    drag.ghost.style.top = e.clientY + 'px';
+  }
+  function highlightTargets() {
+    document.querySelectorAll('.slot-ghost').forEach(g => g.classList.remove('target'));
+    document.querySelectorAll('.screw').forEach(s => s.classList.remove('hot'));
+    $('ws-fuel-port').classList.remove('hot');
+    if (!drag) return;
+    if (drag.kind === 'piece') {
+      const ghostPart = document.querySelector(`[data-layer="${drag.pieceId}"] .slot-ghost`);
+      if (ghostPart) ghostPart.classList.add('target');
+    } else if (drag.kind === 'drill') {
+      document.querySelectorAll('.screw:not(.done)').forEach(s => s.classList.add('hot'));
+    } else if (drag.kind === 'can') {
+      $('ws-fuel-port').classList.add('hot');
+    }
+  }
+  function cancelDrag() {
+    if (!drag) return;
+    drag.sourceEl.style.opacity = '';
+    drag.ghost.remove();
+    drag = null;
+    highlightTargets();
+  }
+
+  function endDrag(e) {
+    if (!drag) return;
+    const pointer = { x: e.clientX, y: e.clientY };
+    const { kind, pieceId, ghost, sourceEl } = drag;
+    let hit = null, target = null;
+
+    if (kind === 'piece') {
+      const slot = ASSEMBLY.find(s => s.id === pieceId);
+      if (distance(pointer, slotCenter(slot)) < SNAP_TOLERANCE) { hit = slot; target = slotCenter(slot); }
+    } else if (kind === 'drill') {
+      hit = [...document.querySelectorAll('.screw:not(.done)')].find(g => {
+        const s = SCREWS[Number(g.dataset.screw)];
+        return distance(pointer, svgToScreen(s.x, s.y)) < SNAP_TOLERANCE;
+      }) || null;
+      if (hit) { const s = SCREWS[Number(hit.dataset.screw)]; target = svgToScreen(s.x, s.y); }
+    } else if (kind === 'can') {
+      const port = svgToScreen(FUEL_PORT.x, FUEL_PORT.y);
+      if (distance(pointer, port) < SNAP_TOLERANCE) { hit = $('ws-fuel-port'); target = port; }
+    }
+
+    drag = null;
+    highlightTargets();
+
+    if (!hit) { sourceEl.style.opacity = ''; ghost.remove(); sound.wrong(); return; }
+
+    ghost.classList.add('snapping');
+    ghost.style.left = target.x + 'px';
+    ghost.style.top = target.y + 'px';
+    setTimeout(() => ghost.remove(), 400);
+    sourceEl.style.opacity = '';
+
+    if (kind === 'piece') placePiece(hit);
+    if (kind === 'drill') tightenScrew(hit);
+    if (kind === 'can') fillTank(sourceEl);
+  }
+
+  function placePiece(slot) {
+    wsPlaced.add(slot.id);
+    document.querySelector(`[data-layer="${slot.id}"]`).innerHTML = useTag(slot, 'placed');
+    sound.correct();
+    renderWorkshopTray();
+    if (wsPlaced.size === ASSEMBLY.length) startScrewPhase();
+  }
+
+  function startScrewPhase() {
+    wsPhase = 'screw';
+    $('ws-hint').textContent = 'Jetzt festschrauben! Zieh den Akkuschrauber auf die goldenen Schraubpunkte.';
+    document.querySelectorAll('.screw').forEach(s => s.style.display = '');
+    $('ws-tool-drill').classList.add('avail', 'ready');
+  }
+
+  function tightenScrew(group) {
+    group.classList.add('spin');
+    sound.drill();
+    setTimeout(() => {
+      group.classList.remove('spin');
+      group.classList.add('done');
+      wsTightened++;
+      const left = SCREWS.length - wsTightened;
+      $('ws-hint').textContent = left
+        ? `Noch ${left} Schraube${left === 1 ? '' : 'n'}!`
+        : 'Alles fest! Jetzt noch volltanken.';
+      if (!left) startFuelPhase();
+    }, 700);
+  }
+
+  function startFuelPhase() {
+    wsPhase = 'fuel';
+    $('ws-tool-drill').classList.remove('ready');
+    $('ws-tool-drill').classList.add('spent');
+    $('ws-fuel-port').style.display = '';
+    $('ws-gauge').classList.add('show');
+    $('ws-tool-can').classList.add('avail', 'ready');
+  }
+
+  function fillTank(tool) {
+    wsPhase = 'filling';
+    tool.classList.add('spent');
+    $('ws-fuel-port').classList.add('done');
+    $('ws-fuel-level').style.height = '100%';
+    sound.pour();
+    setTimeout(() => {
+      wsPhase = 'ready';
+      const p = activePlayer();
+      p.built = true; save();
+      sound.fanfare();
+      $('ws-hint').textContent = 'Volltank! Die Rakete ist startklar. 🚀';
+      renderRocketScreen();
+      setTimeout(() => showScreen('rocket'), 900);
+    }, 2500);
+  }
+
+  document.addEventListener('pointerdown', e => {
+    if (!screens.workshop.classList.contains('active')) return;
+    const piece = e.target.closest('.piece');
+    if (piece && wsPhase === 'build') { startDrag(e, 'piece', piece, piece.dataset.piece); return; }
+    const tool = e.target.closest('.tool');
+    if (tool && !tool.classList.contains('spent')) startDrag(e, tool.dataset.tool, tool);
+  });
+  document.addEventListener('pointermove', moveGhost);
+  document.addEventListener('pointerup', endDrag);
+  document.addEventListener('pointercancel', cancelDrag);
 
   // ---------- Start-Animation ----------
   const launchOverlay = $('launch-overlay');
@@ -982,6 +1316,7 @@
       const levelBefore = playerLevel(p);
       p.rockets++;
       p.parts = 0; // Rakete ist verglüht – eine neue kann gebaut werden
+      p.built = false;
       save();
       const levelAfter = playerLevel(p);
       $('l-unlock-line').textContent = levelAfter > levelBefore
@@ -1037,6 +1372,8 @@
   $('btn-record').addEventListener('click', () => { renderRecord(); showScreen('record'); });
   $('btn-rocket').addEventListener('click', () => { renderRocketScreen(); showScreen('rocket'); });
   $('btn-rocket-done').addEventListener('click', () => { renderRocketScreen(); showScreen('rocket'); });
+  $('btn-build').addEventListener('click', openWorkshop);
+  $('btn-ws-quit').addEventListener('click', () => { renderRocketScreen(); showScreen('rocket'); });
   $('btn-launch').addEventListener('click', () => playLaunch(false));
   $('btn-replay').addEventListener('click', () => playLaunch(true));
   $('btn-end-home').addEventListener('click', goHome);
