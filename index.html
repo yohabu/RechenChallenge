@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Rechen-Challenge</title>
+<style>
+  :root {
+    --night: #141830;
+    --night-soft: #1e2447;
+    --card: #262d55;
+    --gold: #ffc93c;
+    --gold-deep: #f5a623;
+    --mint: #3fd6a7;
+    --coral: #ff6b6b;
+    --ink: #f4f2ff;
+    --ink-dim: #a5a9cf;
+    --radius: 22px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    font-family: 'Baloo 2', 'Arial Rounded MT Bold', ui-rounded, 'Nunito', system-ui, sans-serif;
+    background: radial-gradient(circle at 50% -20%, #2a3163 0%, var(--night) 60%);
+    color: var(--ink);
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .sky { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+  .sky span { position: absolute; background: #fff; border-radius: 50%; opacity: .5; animation: twinkle 3s ease-in-out infinite; }
+  @keyframes twinkle { 50% { opacity: .12; } }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  }
+
+  .screen { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; z-index: 1; }
+  .screen.active { display: flex; }
+  .ghost { opacity: .15; filter: grayscale(1) brightness(1.7); }
+
+  .btn { font-family: inherit; border: none; cursor: pointer; border-radius: 999px; font-weight: 800; transition: transform .12s; }
+  .btn:active { transform: scale(.95); }
+  .btn-primary {
+    padding: 18px 54px; font-size: 1.35rem;
+    background: linear-gradient(180deg, var(--gold), var(--gold-deep)); color: #40300a;
+    box-shadow: 0 6px 0 #b77b12, 0 12px 24px rgba(0,0,0,.35);
+  }
+  .btn-primary:active { box-shadow: 0 2px 0 #b77b12; }
+  .btn-ghost { padding: 12px 28px; font-size: 1rem; background: transparent; color: var(--ink-dim); border: 2px solid #3a4275; }
+
+  /* ---------- START ---------- */
+  #start-screen { justify-content: flex-start; overflow-y: auto; padding: clamp(14px, 3vh, 32px) 20px 40px; }
+  #start-screen h1 { font-size: clamp(1.5rem, 5vw, 2.1rem); font-weight: 800; }
+  .group-label { font-size: .82rem; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; color: var(--gold); margin-bottom: 8px; }
+
+  .players-wrap { width: min(560px, 100%); margin: 18px 0 6px; }
+  .players { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 10px; }
+  .player-card {
+    flex: 0 0 auto; min-width: 128px; background: var(--card); border: 3px solid transparent;
+    border-radius: var(--radius); padding: 12px 14px; cursor: pointer; text-align: left;
+    transition: transform .12s, border-color .12s;
+  }
+  .player-card:active { transform: scale(.96); }
+  .player-card.sel { border-color: var(--gold); background: #2f3766; }
+  .player-card .p-name { font-weight: 800; font-size: 1.05rem; display: flex; align-items: center; gap: 6px; }
+  .player-card .p-name .edit-name { font-size: .75em; opacity: .5; }
+  .player-card .p-stats { color: var(--ink-dim); font-size: .82rem; font-weight: 700; margin-top: 4px; line-height: 1.5; }
+  .player-card .p-stats .champ { color: var(--gold); }
+  .p-bar { height: 7px; background: #171c3d; border-radius: 99px; margin-top: 7px; overflow: hidden; }
+  .p-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--mint), var(--gold)); border-radius: 99px; }
+  .player-add {
+    flex: 0 0 auto; min-width: 64px; background: transparent; border: 3px dashed #3a4275; border-radius: var(--radius);
+    color: var(--ink-dim); font-size: 1.8rem; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    font-family: inherit;
+  }
+
+  .settings { width: min(440px, 100%); display: flex; flex-direction: column; gap: 18px; margin-top: 10px; }
+  .seg { display: grid; gap: 10px; }
+  .seg.cols-3 { grid-template-columns: repeat(3, 1fr); }
+  .seg.cols-2 { grid-template-columns: repeat(2, 1fr); }
+  .seg button {
+    background: var(--card); border: 3px solid transparent; border-radius: var(--radius);
+    color: var(--ink); padding: 14px 8px; cursor: pointer; text-align: center;
+    font-family: inherit; transition: transform .12s, border-color .12s, background .12s;
+    position: relative;
+  }
+  .seg button:active { transform: scale(.95); }
+  .seg button .big { display: block; font-size: 1.3rem; font-weight: 800; line-height: 1.15; }
+  .seg button .small { display: block; font-size: .76rem; color: var(--ink-dim); font-weight: 600; margin-top: 2px; }
+  .seg button.sel { border-color: var(--gold); background: #2f3766; }
+  .seg button.sel .small { color: var(--gold); }
+  .seg button.locked { opacity: .5; }
+  .seg button.wiggle { animation: shake .3s; }
+  .seg button:not(.locked) .lock { display: none; }
+  .level-badge {
+    background: var(--card); border: 3px solid var(--gold); color: var(--gold);
+    font-weight: 800; border-radius: 999px; padding: 6px 20px; margin: 14px 0 2px; font-size: .95rem;
+  }
+  .lock-hint { color: var(--gold); font-weight: 700; font-size: .85rem; min-height: 2.4em; text-align: center; margin-top: 10px; padding: 0 10px; }
+
+  #btn-start { margin-top: 26px; }
+  .start-links { display: flex; gap: 12px; margin-top: 16px; flex-wrap: wrap; justify-content: center; }
+
+  /* ---------- CHALLENGE ---------- */
+  #challenge-screen { justify-content: space-between; padding: 12px; }
+  .hud { width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 4px 8px; }
+  .hud .stars-live { font-size: 1.3rem; font-weight: 800; color: var(--gold); }
+  .hud .quit { background: var(--card); border: none; color: var(--ink-dim); font-size: 1.1rem; width: 42px; height: 42px; border-radius: 50%; cursor: pointer; font-family: inherit; }
+  .ring-wrap { position: relative; flex: 1; width: 100%; display: flex; align-items: center; justify-content: center; min-height: 0; }
+  .ring-box { position: relative; height: 100%; max-height: 100%; aspect-ratio: 1; max-width: 100%; }
+  .ring-box svg.ring { width: 100%; height: 100%; display: block; transform: rotate(-90deg); }
+  .ring-track { fill: none; stroke: #2c3463; stroke-width: 6; }
+  .ring-fill { fill: none; stroke: var(--gold); stroke-width: 6; stroke-linecap: round; }
+  .task-area { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+  #task-text { font-size: clamp(2.1rem, 10.5vmin, 4.4rem); font-weight: 800; letter-spacing: 2px; }
+  #answer-text { font-size: clamp(2rem, 10vmin, 4.2rem); font-weight: 800; color: var(--gold); min-height: 1.2em; letter-spacing: 3px; }
+  #answer-text .cursor { color: var(--ink-dim); animation: blink 1s step-end infinite; font-weight: 400; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .ring-box.correct .ring-fill { stroke: var(--mint); }
+  .ring-box.wrong { animation: shake .3s; }
+  .ring-box.wrong #answer-text { color: var(--coral); }
+  @keyframes shake { 20% { transform: translateX(-8px); } 40% { transform: translateX(8px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(5px); } }
+  .star-pop { position: absolute; left: 50%; top: 18%; font-size: 2.4rem; pointer-events: none; animation: pop .7s ease-out forwards; }
+  @keyframes pop { from { transform: translate(-50%, 0) scale(.4); opacity: 1; } to { transform: translate(-50%, -70px) scale(1.4); opacity: 0; } }
+
+  .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: min(380px, 100%); padding: 4px 6px 10px; }
+  .keypad button {
+    font-family: inherit; font-size: 1.7rem; font-weight: 800; color: var(--ink);
+    background: var(--card); border: none; border-radius: 18px;
+    height: clamp(52px, 8.5vh, 74px); cursor: pointer;
+    box-shadow: 0 4px 0 #171c3d; transition: transform .08s;
+  }
+  .keypad button:active { transform: translateY(3px); box-shadow: 0 1px 0 #171c3d; }
+  .keypad .key-del { color: var(--coral); }
+
+  /* ---------- COUNTDOWN ---------- */
+  #countdown-overlay { position: fixed; inset: 0; z-index: 10; display: none; align-items: center; justify-content: center; background: rgba(15, 18, 40, .92); }
+  #countdown-overlay.active { display: flex; }
+  #countdown-number { font-size: clamp(6rem, 30vmin, 12rem); font-weight: 800; color: var(--gold); animation: cd .9s ease-out; }
+  @keyframes cd { from { transform: scale(1.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+  /* ---------- ENDE ---------- */
+  #end-screen { justify-content: center; padding: 20px; text-align: center; overflow-y: auto; }
+  #end-screen h2 { font-size: clamp(1.6rem, 6.5vw, 2.4rem); }
+  .star-result { font-size: clamp(2.8rem, 13vw, 4.6rem); margin: 8px 0 0; font-weight: 800; color: var(--gold); }
+  .star-result-label { color: var(--ink-dim); font-weight: 700; }
+  .best-banner { color: var(--mint); font-weight: 800; font-size: 1.05rem; min-height: 1.4em; margin-top: 4px; }
+  .reward-box {
+    background: var(--card); border: 3px solid var(--gold); border-radius: var(--radius);
+    padding: 14px 26px 16px; margin: 14px 0 4px; display: none; flex-direction: column; align-items: center; gap: 4px;
+    animation: rewardIn .6s ease-out;
+  }
+  .reward-box.show { display: flex; }
+  @keyframes rewardIn { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .reward-box .r-label { font-weight: 800; color: var(--gold); letter-spacing: 1px; }
+  .reward-box svg { height: 84px; width: auto; margin: 6px 0; }
+  .reward-box .r-name { font-weight: 800; font-size: 1.15rem; }
+  .reward-box .r-progress { color: var(--ink-dim); font-weight: 700; font-size: .85rem; }
+  #end-screen .btn-primary { margin-top: 18px; }
+  #end-screen .btn-ghost { margin-top: 12px; }
+  #btn-rocket-done { display: none; margin-top: 18px; background: linear-gradient(180deg, #6ee7c4, var(--mint)); color: #0b3b2c; box-shadow: 0 6px 0 #1d8f6b, 0 12px 24px rgba(0,0,0,.35); }
+  #btn-rocket-done.show { display: inline-block; animation: rewardIn .6s ease-out; }
+
+  /* ---------- STERNE ---------- */
+  #record-screen { padding: clamp(16px, 4vh, 36px) 20px 30px; }
+  #record-screen h2 { font-size: clamp(1.5rem, 6vw, 2.1rem); margin-bottom: 4px; }
+  .record-sub { color: var(--ink-dim); font-weight: 600; margin-bottom: 18px; }
+  .record-list { width: min(480px, 100%); flex: 1; overflow-y: auto; min-height: 0; display: flex; flex-direction: column; gap: 12px; padding-bottom: 10px; }
+  .record-card { background: var(--card); border-radius: var(--radius); padding: 14px 18px; display: flex; align-items: center; gap: 14px; border: 3px solid transparent; }
+  .record-card.best { border-color: var(--gold); }
+  .record-stars { font-size: 1.9rem; font-weight: 800; color: var(--gold); min-width: 88px; }
+  .record-info { flex: 1; text-align: left; }
+  .record-date { font-weight: 800; font-size: 1rem; }
+  .record-tags { color: var(--ink-dim); font-size: .82rem; font-weight: 600; margin-top: 2px; }
+  .record-trophy { font-size: 1.5rem; }
+  .record-empty { color: var(--ink-dim); font-weight: 600; margin-top: 40px; text-align: center; }
+
+  /* ---------- RAKETE ---------- */
+  #rocket-screen { padding: clamp(14px, 3vh, 30px) 20px 24px; justify-content: flex-start; overflow-y: auto; }
+  #rocket-screen h2 { font-size: clamp(1.5rem, 6vw, 2.1rem); }
+  .rocket-sub { color: var(--ink-dim); font-weight: 700; margin: 4px 0 10px; }
+  #rocket-view svg { height: min(52vh, 420px); width: auto; max-width: 90vw; }
+  .champ-badge { display: none; background: var(--card); border: 3px solid var(--gold); color: var(--gold); font-weight: 800; border-radius: 999px; padding: 8px 22px; margin-top: 8px; }
+  #btn-launch { display: none; margin-top: 14px; animation: pulse 1.4s ease-in-out infinite; }
+  @keyframes pulse { 50% { transform: scale(1.06); } }
+  #rocket-screen .btn-ghost { margin-top: 14px; }
+
+  /* ---------- START-ANIMATION ---------- */
+  #launch-overlay { position: fixed; inset: 0; z-index: 20; display: none; overflow: hidden; background: radial-gradient(circle at 50% 120%, #2a3163 0%, #0b0e22 55%); }
+  #launch-overlay.active { display: block; }
+  .l-streaks { position: absolute; inset: 0; opacity: 0; transition: opacity 1s; }
+  #launch-overlay.flying .l-streaks { opacity: 1; }
+  .l-streaks span { position: absolute; width: 2px; height: 70px; background: linear-gradient(#fff, transparent); top: -80px; animation: streak 1.1s linear infinite; }
+  @keyframes streak { to { transform: translateY(120vh); } }
+
+  /* Startrampe */
+  #l-pad { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); transition: transform 2s ease-in, opacity 2s; }
+  #l-pad svg { height: min(58vh, 460px); width: auto; display: block; }
+  #launch-overlay.flying #l-pad { transform: translate(-50%, 46vh); opacity: 0; }
+  #l-smoke { position: absolute; left: 50%; bottom: calc(min(58vh, 460px) * 0.10); transform: translateX(-50%); width: 340px; height: 60px; opacity: 0; transition: opacity .4s; }
+  #launch-overlay.rumble #l-smoke, #launch-overlay.flying #l-smoke { opacity: 1; }
+  #l-smoke span { position: absolute; bottom: 0; width: 70px; height: 70px; border-radius: 50%; background: rgba(226, 232, 255, .5); animation: puff 1.6s ease-out infinite; }
+  @keyframes puff { from { transform: scale(.3); opacity: .7; } to { transform: scale(1.9) translateY(-10px); opacity: 0; } }
+
+  #l-rocket { position: absolute; left: 50%; bottom: calc(min(58vh, 460px) * 0.135); transform: translateX(-50%); transition: transform 3s cubic-bezier(.55, 0, .9, .6); will-change: transform; }
+  #l-rocket svg { height: min(52vh, 410px); width: auto; display: block; }
+  #launch-overlay.rumble #l-rocket { animation: rumble .12s linear infinite; }
+  @keyframes rumble { 25% { transform: translateX(calc(-50% - 3px)); } 75% { transform: translateX(calc(-50% + 3px)); } }
+  #launch-overlay.flying #l-rocket { animation: none; transform: translate(-50%, -145vh) scale(.3); }
+  .l-glow { position: absolute; left: 50%; bottom: -30px; transform: translateX(-50%); width: 140px; height: 140px; border-radius: 50%; background: radial-gradient(circle, #ffe9a3 0%, #ff8a3c 40%, transparent 70%); opacity: 0; }
+  #launch-overlay.rumble .l-glow, #launch-overlay.flying .l-glow { opacity: 1; animation: glowflicker .15s linear infinite; }
+  @keyframes glowflicker { 50% { transform: translateX(-50%) scale(1.15); } }
+
+  /* Landung & Explosion */
+  #l-landzone { position: absolute; left: 50%; top: 58%; width: 0; height: 0; }
+  #l-land { position: absolute; left: 50%; bottom: 0; opacity: 0; transform: translate(-50%, -80vh); transition: transform 2.4s ease-in, opacity .4s; }
+  #l-land svg { height: min(24vh, 190px); width: auto; display: block; }
+  #launch-overlay.landing #l-land { opacity: 1; transform: translate(-50%, 0); }
+  #launch-overlay.boom #l-land { opacity: 0; transition: opacity .08s; }
+  #l-boom, #l-shock { position: absolute; left: 50%; top: 0; opacity: 0; border-radius: 50%; }
+  #l-boom { width: 46vmin; height: 46vmin; background: radial-gradient(circle, #fff 0%, #ffe9a3 18%, #ff8a3c 42%, #ff5252 62%, transparent 74%); }
+  #l-shock { width: 46vmin; height: 46vmin; border: 4px solid #ffe9a3; }
+  #launch-overlay.boom #l-boom { animation: boom .9s ease-out forwards; }
+  #launch-overlay.boom #l-shock { animation: shock 1.1s ease-out forwards; }
+  @keyframes boom {
+    0% { transform: translate(-50%, -50%) scale(.08); opacity: 1; }
+    55% { opacity: 1; }
+    100% { transform: translate(-50%, -50%) scale(1.5); opacity: 0; }
+  }
+  @keyframes shock {
+    0% { transform: translate(-50%, -50%) scale(.1); opacity: .9; }
+    100% { transform: translate(-50%, -50%) scale(2.4); opacity: 0; }
+  }
+  .l-frag {
+    position: absolute; left: 50%; top: 0; width: 12px; height: 12px; border-radius: 3px;
+    animation: frag 1s ease-out forwards;
+  }
+  @keyframes frag {
+    from { transform: translate(-50%, -50%) translate(0, 0) rotate(0deg); opacity: 1; }
+    to { transform: translate(-50%, -50%) translate(var(--tx), var(--ty)) rotate(320deg); opacity: 0; }
+  }
+  #l-planet {
+    position: absolute; left: 50%; top: 34%; transform: translate(-50%, -50%) scale(0.015);
+    width: 60vmin; height: 60vmin; border-radius: 50%;
+    background: radial-gradient(circle at 34% 30%, #8df0cf 0%, #3fd6a7 45%, #17795a 80%, #0d4a37 100%);
+    transition: transform 3s ease-in-out; will-change: transform;
+    box-shadow: 0 0 60px rgba(63, 214, 167, .45);
+  }
+  #l-planet::before {
+    content: ''; position: absolute; inset: 0; border-radius: 50%;
+    background:
+      radial-gradient(circle at 68% 62%, rgba(13, 74, 55, .8) 0 9%, transparent 10%),
+      radial-gradient(circle at 30% 68%, rgba(13, 74, 55, .7) 0 6%, transparent 7%),
+      radial-gradient(circle at 58% 26%, rgba(255, 255, 255, .25) 0 5%, transparent 6%);
+  }
+  #launch-overlay.approach #l-planet { transform: translate(-50%, -50%) scale(1); }
+  #launch-overlay.zoom #l-planet { transform: translate(-50%, -36%) scale(3.4); transition: transform 2s ease-in; }
+  #l-text { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; opacity: 0; pointer-events: none; transform: scale(.7); transition: opacity .8s, transform .8s cubic-bezier(.2, 1.6, .4, 1); padding: 24px; }
+  #launch-overlay.finale #l-text { opacity: 1; pointer-events: auto; transform: scale(1); }
+  #l-text .champ-line { font-size: clamp(1.9rem, 8vw, 3.4rem); font-weight: 800; color: var(--gold); text-shadow: 0 4px 24px rgba(0, 0, 0, .5); }
+  #l-text .unlock-line { margin-top: 14px; font-weight: 800; font-size: clamp(1rem, 4vw, 1.3rem); color: #0b3b2c; background: #d9fff1; border-radius: 999px; padding: 10px 22px; }
+  #l-text .btn-primary { margin-top: 28px; }
+  #l-skip { position: absolute; top: 16px; right: 16px; z-index: 5; }
+</style>
+</head>
+<body>
+
+<div class="sky" id="sky"></div>
+
+<!-- ===== SVG-Bauteile (Symbole) ===== -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <linearGradient id="hull" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#c7cdf0"/><stop offset="0.3" stop-color="#f4f5ff"/>
+      <stop offset="0.75" stop-color="#dfe3fa"/><stop offset="1" stop-color="#9aa3d6"/>
+    </linearGradient>
+    <linearGradient id="cone" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#f5a623"/><stop offset="0.4" stop-color="#ffd766"/><stop offset="1" stop-color="#e08f0f"/>
+    </linearGradient>
+    <linearGradient id="nozzle" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#5d668f"/><stop offset="0.4" stop-color="#a7aed6"/><stop offset="1" stop-color="#4d5580"/>
+    </linearGradient>
+    <linearGradient id="flame" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffc93c"/><stop offset="0.55" stop-color="#ff8a3c"/><stop offset="1" stop-color="#ff5252"/>
+    </linearGradient>
+    <pattern id="cells" width="16" height="14" patternUnits="userSpaceOnUse">
+      <rect width="16" height="14" fill="#2f47d1"/>
+      <path d="M16 0 H0 V14" fill="none" stroke="#6f86ff" stroke-width="2"/>
+    </pattern>
+
+    <symbol id="p-spitze" viewBox="0 0 80 66">
+      <path d="M40 3 C57 20 65 42 65 60 L15 60 C15 42 23 20 40 3 Z" fill="url(#cone)" stroke="#8a5c05" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M36 10 C29 20 25 32 24 44" fill="none" stroke="#fff0c2" stroke-width="4" stroke-linecap="round" opacity="0.8"/>
+      <rect x="15" y="54" width="50" height="8" rx="4" fill="#b77b12"/>
+    </symbol>
+    <symbol id="p-panel" viewBox="0 0 100 74">
+      <rect x="76" y="31" width="20" height="10" rx="4" fill="#5d668f" stroke="#39406b" stroke-width="2"/>
+      <g transform="rotate(-14 40 37)">
+        <rect x="4" y="10" width="70" height="52" rx="6" fill="url(#cells)" stroke="#1b2a8f" stroke-width="3"/>
+        <rect x="4" y="10" width="70" height="52" rx="6" fill="none" stroke="#8fa2ff" stroke-width="1" opacity="0.6"/>
+      </g>
+    </symbol>
+    <symbol id="p-stufe1" viewBox="0 0 100 84">
+      <rect x="8" y="3" width="84" height="78" rx="14" fill="url(#hull)" stroke="#39406b" stroke-width="2.5"/>
+      <rect x="8" y="66" width="84" height="9" fill="#ffc93c" opacity="0.9"/>
+      <circle cx="50" cy="34" r="16" fill="#101635" stroke="#3fd6a7" stroke-width="4"/>
+      <path d="M42 27 C45 24 50 23 54 25" fill="none" stroke="#7de8c8" stroke-width="3" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="p-stufe2" viewBox="0 0 110 84">
+      <rect x="6" y="3" width="98" height="78" rx="13" fill="url(#hull)" stroke="#39406b" stroke-width="2.5"/>
+      <path d="M8 24 Q55 20 102 24 M8 44 Q55 48 102 44" fill="none" stroke="#8a92c4" stroke-width="2.5"/>
+      <circle cx="55" cy="33" r="13" fill="#101635" stroke="#3fd6a7" stroke-width="3.5"/>
+      <path d="M49 27 C52 25 56 24 59 26" fill="none" stroke="#7de8c8" stroke-width="2.5" stroke-linecap="round"/>
+      <rect x="6" y="62" width="98" height="10" fill="#ff6b6b" opacity="0.85"/>
+      <circle cx="24" cy="70" r="2.6" fill="#101635"/><circle cx="55" cy="70" r="2.6" fill="#101635"/><circle cx="86" cy="70" r="2.6" fill="#101635"/>
+    </symbol>
+    <symbol id="p-motor" viewBox="0 0 120 88">
+      <rect x="6" y="3" width="108" height="80" rx="12" fill="url(#hull)" stroke="#39406b" stroke-width="2.5"/>
+      <rect x="16" y="11" width="88" height="64" rx="7" fill="#101635" stroke="#39406b" stroke-width="2"/>
+      <path d="M30 55 L30 66 M50 41 L50 66 M70 47 L70 66 M90 33 L90 66" stroke="#8a92c4" stroke-width="3"/>
+      <g fill="#4d5580" stroke="#2c3260" stroke-width="2">
+        <rect x="22" y="16" width="16" height="34" rx="3"/><rect x="42" y="16" width="16" height="34" rx="3"/>
+        <rect x="62" y="16" width="16" height="34" rx="3"/><rect x="82" y="16" width="16" height="34" rx="3"/>
+      </g>
+      <g fill="#ffc93c" stroke="#b77b12" stroke-width="1.5">
+        <rect x="24" y="44" width="12" height="9" rx="2"/><rect x="44" y="30" width="12" height="9" rx="2"/>
+        <rect x="64" y="36" width="12" height="9" rx="2"/><rect x="84" y="22" width="12" height="9" rx="2"/>
+      </g>
+      <path d="M20 66 H100" stroke="#8a92c4" stroke-width="3.5" stroke-linecap="round"/>
+      <g fill="#a7aed6" stroke="#2c3260" stroke-width="2">
+        <circle cx="30" cy="66" r="4.5"/><circle cx="50" cy="66" r="4.5"/>
+        <circle cx="70" cy="66" r="4.5"/><circle cx="90" cy="66" r="4.5"/>
+      </g>
+    </symbol>
+    <symbol id="p-stufe3" viewBox="0 0 130 96">
+      <path d="M14 6 L4 84 L26 84 Z" fill="#ff6b6b" stroke="#a63030" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M116 6 L126 84 L104 84 Z" fill="#ff6b6b" stroke="#a63030" stroke-width="2.5" stroke-linejoin="round"/>
+      <rect x="16" y="3" width="98" height="88" rx="13" fill="url(#hull)" stroke="#39406b" stroke-width="2.5"/>
+      <path d="M18 30 Q65 26 112 30 M18 52 Q65 56 112 52" fill="none" stroke="#8a92c4" stroke-width="2.5"/>
+      <rect x="16" y="74" width="98" height="10" fill="#ffc93c" opacity="0.9"/>
+    </symbol>
+    <symbol id="p-triebwerk" viewBox="0 0 44 64">
+      <rect x="14" y="2" width="16" height="8" rx="3" fill="#39406b"/>
+      <path d="M11 9 L33 9 L40 34 L4 34 Z" fill="url(#nozzle)" stroke="#2c3260" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M8 28 Q22 32 36 28" fill="none" stroke="#2c3260" stroke-width="2"/>
+      <path d="M22 36 C31 44 29 53 22 61 C15 53 13 44 22 36 Z" fill="url(#flame)"/>
+      <path d="M22 42 C26 47 25 52 22 56 C19 52 18 47 22 42 Z" fill="#fff3c9"/>
+    </symbol>
+  </defs>
+</svg>
+
+<!-- START -->
+<div id="start-screen" class="screen active">
+  <h1>🧮 Rechen-Challenge</h1>
+
+  <div class="players-wrap">
+    <div class="group-label">Wer rechnet?</div>
+    <div class="players" id="players"></div>
+  </div>
+
+  <div class="level-badge" id="level-badge">🎖 Level 1 von 3</div>
+
+  <div class="settings">
+    <div>
+      <div class="group-label">Dauer</div>
+      <div class="seg cols-3" id="seg-duration">
+        <button data-val="1" data-lvl="1" class="sel"><span class="big">1</span><span class="small">Minute</span></button>
+        <button data-val="2" data-lvl="2"><span class="big"><span class="lock">🔒</span>2</span><span class="small">Minuten</span></button>
+        <button data-val="3" data-lvl="3"><span class="big"><span class="lock">🔒</span>3</span><span class="small">Minuten</span></button>
+      </div>
+    </div>
+    <div>
+      <div class="group-label">Zahlenraum</div>
+      <div class="seg cols-3" id="seg-range">
+        <button data-val="10" data-lvl="1" class="sel"><span class="big">10</span><span class="small">Zahlen bis 10</span></button>
+        <button data-val="20" data-lvl="2"><span class="big"><span class="lock">🔒</span>20</span><span class="small">Zahlen bis 20</span></button>
+        <button data-val="50" data-lvl="3"><span class="big"><span class="lock">🔒</span>50</span><span class="small">Zahlen bis 50</span></button>
+      </div>
+      <div class="seg cols-2" id="seg-mult" style="display:none">
+        <button data-val="small" class="sel"><span class="big">Kleines 1×1</span><span class="small">bis 10 × 10</span></button>
+        <button data-val="big"><span class="big">Großes 1×1</span><span class="small">bis 20 × 10</span></button>
+      </div>
+    </div>
+    <div>
+      <div class="group-label">Rechenarten</div>
+      <div class="seg cols-3" id="seg-ops">
+        <button data-val="plus" data-lvl="1" class="sel"><span class="big">+</span><span class="small">Nur Plus</span></button>
+        <button data-val="plusminus" data-lvl="2"><span class="big"><span class="lock">🔒</span>+ −</span><span class="small">Plus und Minus</span></button>
+        <button data-val="mult" data-lvl="3"><span class="big"><span class="lock">🔒</span>×</span><span class="small">Einmaleins</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="lock-hint" id="lock-hint"></div>
+  <button class="btn btn-primary" id="btn-start">Challenge starten 🚀</button>
+  <div class="start-links">
+    <button class="btn btn-ghost" id="btn-record">⭐ Sterne</button>
+    <button class="btn btn-ghost" id="btn-rocket">🚀 Rakete</button>
+  </div>
+</div>
+
+<!-- COUNTDOWN -->
+<div id="countdown-overlay"><div id="countdown-number">3</div></div>
+
+<!-- CHALLENGE -->
+<div id="challenge-screen" class="screen">
+  <div class="hud">
+    <div class="stars-live">⭐ <span id="stars-live-count">0</span></div>
+    <button class="quit" id="btn-quit" title="Abbrechen">✕</button>
+  </div>
+  <div class="ring-wrap">
+    <div class="ring-box" id="ring-box">
+      <svg class="ring" viewBox="0 0 100 100">
+        <circle class="ring-track" cx="50" cy="50" r="46"></circle>
+        <circle class="ring-fill" id="ring-fill" cx="50" cy="50" r="46"></circle>
+      </svg>
+      <div class="task-area">
+        <div id="task-text">7 + 5</div>
+        <div id="answer-text"><span class="cursor">_</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="keypad" id="keypad">
+    <button data-key="1">1</button><button data-key="2">2</button><button data-key="3">3</button>
+    <button data-key="4">4</button><button data-key="5">5</button><button data-key="6">6</button>
+    <button data-key="7">7</button><button data-key="8">8</button><button data-key="9">9</button>
+    <button class="key-del" data-key="del">⌫</button><button data-key="0">0</button><button style="visibility:hidden"></button>
+  </div>
+</div>
+
+<!-- ENDE -->
+<div id="end-screen" class="screen">
+  <h2 id="end-headline">Super gerechnet! 🎉</h2>
+  <div class="star-result" id="end-stars">⭐ 0</div>
+  <div class="star-result-label" id="end-label">Sterne gesammelt</div>
+  <div class="best-banner" id="end-best"></div>
+  <div class="reward-box" id="reward-box">
+    <div class="r-label">🎁 RAKETENTEIL GEWONNEN!</div>
+    <svg id="reward-svg" viewBox="0 0 44 64"><use id="reward-use" href="#p-triebwerk"/></svg>
+    <div class="r-name" id="reward-name">Triebwerk 1</div>
+    <div class="r-progress" id="reward-progress">1 von 10 Teilen</div>
+  </div>
+  <button class="btn btn-primary" id="btn-rocket-done">Deine Rakete ist fertig! 🚀</button>
+  <button class="btn btn-primary" id="btn-again">Nochmal! 🔁</button>
+  <button class="btn btn-ghost" id="btn-end-home">Zur Startseite</button>
+</div>
+
+<!-- STERNE -->
+<div id="record-screen" class="screen">
+  <h2 id="record-title">⭐ Sterne-Sammlung</h2>
+  <div class="record-sub" id="record-sub"></div>
+  <div class="record-list" id="record-list"></div>
+  <button class="btn btn-ghost" id="btn-record-home">Zur Startseite</button>
+</div>
+
+<!-- RAKETE -->
+<div id="rocket-screen" class="screen">
+  <h2 id="rocket-title">🚀 Rakete</h2>
+  <div class="rocket-sub" id="rocket-sub"></div>
+  <div id="rocket-view"></div>
+  <div class="champ-badge" id="champ-badge"></div>
+  <button class="btn btn-primary" id="btn-launch">Rakete starten! 🚀</button>
+  <button class="btn btn-ghost" id="btn-replay" style="display:none">Start nochmal ansehen 🎬</button>
+  <button class="btn btn-ghost" id="btn-rocket-home">Zur Startseite</button>
+</div>
+
+<!-- START-ANIMATION -->
+<div id="launch-overlay">
+  <button class="btn btn-ghost" id="l-skip">Überspringen ▶</button>
+  <div class="l-streaks" id="l-streaks"></div>
+  <div id="l-planet"></div>
+  <div id="l-pad">
+    <svg viewBox="0 0 340 460" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <!-- Serviceturm -->
+      <rect x="26" y="52" width="42" height="352" fill="#2f3766" stroke="#4a538c" stroke-width="3"/>
+      <path d="M26 52 L68 100 M68 52 L26 100 M26 100 L68 148 M68 100 L26 148 M26 148 L68 196 M68 148 L26 196 M26 196 L68 244 M68 196 L26 244 M26 244 L68 292 M68 244 L26 292 M26 292 L68 340 M68 292 L26 340 M26 340 L68 388 M68 340 L26 388"
+        stroke="#4a538c" stroke-width="3" fill="none"/>
+      <rect x="18" y="40" width="58" height="14" rx="4" fill="#4a538c"/>
+      <circle cx="47" cy="30" r="7" fill="#ff6b6b"/>
+      <!-- Haltearme zur Rakete -->
+      <rect x="68" y="150" width="66" height="12" rx="5" fill="#4a538c"/>
+      <rect x="68" y="272" width="66" height="12" rx="5" fill="#4a538c"/>
+      <!-- Plattform -->
+      <rect x="46" y="398" width="262" height="26" rx="6" fill="#39406b" stroke="#4a538c" stroke-width="3"/>
+      <rect x="120" y="386" width="116" height="14" rx="4" fill="#4a538c"/>
+      <path d="M62 424 L44 458 M292 424 L310 458 M120 424 L112 458 M234 424 L242 458" stroke="#39406b" stroke-width="12" stroke-linecap="round"/>
+      <rect x="24" y="452" width="304" height="10" rx="5" fill="#2f3766"/>
+    </svg>
+  </div>
+  <div id="l-smoke"><span style="left:20px"></span><span style="left:130px;animation-delay:.5s"></span><span style="left:240px;animation-delay:.9s"></span></div>
+  <div id="l-rocket"><div class="l-glow"></div></div>
+  <div id="l-landzone">
+    <div id="l-land"></div>
+    <div id="l-shock"></div>
+    <div id="l-boom"></div>
+  </div>
+  <div id="l-text">
+    <div class="champ-line" id="l-champ-line">Du bist Schnell-Rechen-Champion! 🏆</div>
+    <div class="unlock-line" id="l-unlock-line">✨ Neues Level freigeschaltet</div>
+    <div class="unlock-line" id="l-reset-line" style="background:#fff1c2;color:#5a4300">💥 Die Rakete ist Geschichte – baue eine neue!</div>
+    <button class="btn btn-primary" id="l-done">Weiter 🚀</button>
+  </div>
+</div>
+
+<script>
+  // ---------- Raketenteile ----------
+  const PARTS = [
+    { id: 't1', name: 'Triebwerk 1', sym: 'p-triebwerk', vb: '0 0 44 64' },
+    { id: 't2', name: 'Triebwerk 2', sym: 'p-triebwerk', vb: '0 0 44 64' },
+    { id: 't3', name: 'Triebwerk 3', sym: 'p-triebwerk', vb: '0 0 44 64' },
+    { id: 's3', name: 'Raketenstufe 3 (Finnen)', sym: 'p-stufe3', vb: '0 0 130 96' },
+    { id: 'mo', name: 'Motorstufe (4 Zylinder)', sym: 'p-motor', vb: '0 0 120 88' },
+    { id: 's2', name: 'Raketenstufe 2', sym: 'p-stufe2', vb: '0 0 110 84' },
+    { id: 's1', name: 'Raketenstufe 1', sym: 'p-stufe1', vb: '0 0 100 84' },
+    { id: 'pl', name: 'Solarpanel links', sym: 'p-panel', vb: '0 0 100 74' },
+    { id: 'pr', name: 'Solarpanel rechts', sym: 'p-panel', vb: '0 0 100 74', mirror: true },
+    { id: 'sp', name: 'Spitze', sym: 'p-spitze', vb: '0 0 80 66' }
+  ];
+  // Position jedes Teils in der Gesamtrakete (Reihenfolge = Zeichenebenen)
+  const ASSEMBLY = [
+    { id: 'pl', attrs: 'x="14" y="44" width="100" height="74"' },
+    { id: 'pr', attrs: 'x="186" y="44" width="100" height="74" transform="scale(-1,1) translate(-472,0)"' },
+    { id: 'sp', attrs: 'x="110" y="8" width="80" height="66"' },
+    { id: 's1', attrs: 'x="100" y="70" width="100" height="84"' },
+    { id: 's2', attrs: 'x="95" y="150" width="110" height="84"' },
+    { id: 'mo', attrs: 'x="90" y="230" width="120" height="88"' },
+    { id: 's3', attrs: 'x="85" y="314" width="130" height="96"' },
+    { id: 't1', attrs: 'x="94" y="400" width="44" height="64"' },
+    { id: 't2', attrs: 'x="128" y="404" width="44" height="64"' },
+    { id: 't3', attrs: 'x="162" y="400" width="44" height="64"' }
+  ];
+  function rocketSVG(ownedCount, showGhosts) {
+    const owned = new Set(PARTS.slice(0, ownedCount).map(p => p.id));
+    const uses = ASSEMBLY.map(a => {
+      const has = owned.has(a.id);
+      if (!has && !showGhosts) return '';
+      const part = PARTS.find(p => p.id === a.id);
+      return `<use href="#${part.sym}" ${a.attrs} class="${has ? '' : 'ghost'}"/>`;
+    }).join('');
+    return `<svg viewBox="0 0 300 468" xmlns="http://www.w3.org/2000/svg">${uses}</svg>`;
+  }
+
+  // ---------- Zustand & Speicher ----------
+  const LS_KEY = 'rc_v2';
+  const store = {
+    get(key, fallback) { try { const v = localStorage.getItem(key); return v === null ? fallback : JSON.parse(v); } catch { return fallback; } },
+    set(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch {} }
+  };
+  function migrate() {
+    const existing = store.get(LS_KEY, null);
+    if (existing && existing.players && existing.players.length) return existing;
+    const oldName = store.get('rc_name', 'Alfonso');
+    const oldHistory = store.get('rc_history', []);
+    return { players: [{ id: Date.now(), name: oldName, history: oldHistory, parts: 0, rockets: 0 }], active: null };
+  }
+  const state = migrate();
+  if (!state.active || !state.players.some(p => p.id === state.active)) state.active = state.players[0].id;
+  // Champions aus Version 3 behalten ihre freigeschalteten Level
+  state.players.forEach(p => {
+    if (p.rockets === undefined) p.rockets = p.champion ? 2 : 0;
+    delete p.champion;
+  });
+  const save = () => store.set(LS_KEY, state);
+  const activePlayer = () => state.players.find(p => p.id === state.active);
+  const totalStars = p => p.history.reduce((s, h) => s + h.stars, 0);
+  const MAX_LEVEL = 3;
+  const playerLevel = p => Math.min(MAX_LEVEL, 1 + p.rockets);
+  save();
+
+  let settings = { duration: 1, max: 10, ops: 'plus', mult: 'small' };
+  let game = null;
+
+  // ---------- Elemente ----------
+  const $ = id => document.getElementById(id);
+  const screens = { start: $('start-screen'), challenge: $('challenge-screen'), end: $('end-screen'), record: $('record-screen'), rocket: $('rocket-screen') };
+  function showScreen(name) {
+    Object.values(screens).forEach(s => s.classList.remove('active'));
+    screens[name].classList.add('active');
+  }
+
+  // ---------- Sternenhimmel ----------
+  (function buildSky() {
+    const sky = $('sky');
+    for (let i = 0; i < 40; i++) {
+      const s = document.createElement('span');
+      const size = 1 + Math.random() * 2.5;
+      s.style.cssText = `width:${size}px;height:${size}px;left:${Math.random()*100}%;top:${Math.random()*100}%;animation-delay:${Math.random()*3}s`;
+      sky.appendChild(s);
+    }
+    const streaks = $('l-streaks');
+    for (let i = 0; i < 16; i++) {
+      const s = document.createElement('span');
+      s.style.cssText = `left:${Math.random()*100}%;animation-delay:${Math.random()*1.1}s`;
+      streaks.appendChild(s);
+    }
+  })();
+
+  // ---------- Sounds ----------
+  let audioCtx = null;
+  function ensureAudio() { if (!audioCtx) try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch {} }
+  function tone(freq, dur, type = 'sine', vol = 0.2, when = 0) {
+    if (!audioCtx) return;
+    const t = audioCtx.currentTime + when;
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = type; osc.frequency.value = freq;
+    gain.gain.setValueAtTime(vol, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(t); osc.stop(t + dur);
+  }
+  const sound = {
+    tick: () => tone(700, 0.1, 'square', 0.12),
+    go: () => { tone(880, 0.15, 'square', 0.2); tone(1320, 0.3, 'square', 0.2, 0.15); },
+    correct: () => { tone(880, 0.09, 'sine', 0.22); tone(1175, 0.14, 'sine', 0.22, 0.08); },
+    wrong: () => tone(180, 0.25, 'sawtooth', 0.15),
+    finish: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.28, 'triangle', 0.22, i * 0.13)),
+    reward: () => [784, 988, 1319].forEach((f, i) => tone(f, 0.22, 'sine', 0.22, i * 0.1)),
+    launch: () => {
+      if (!audioCtx) return;
+      const t = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(40, t);
+      osc.frequency.linearRampToValueAtTime(120, t + 2);
+      osc.frequency.linearRampToValueAtTime(30, t + 5);
+      gain.gain.setValueAtTime(0.22, t);
+      gain.gain.linearRampToValueAtTime(0.001, t + 5);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + 5);
+    },
+    boom: () => {
+      if (!audioCtx) return;
+      const t = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(220, t);
+      osc.frequency.exponentialRampToValueAtTime(28, t + 0.9);
+      gain.gain.setValueAtTime(0.3, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 1);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + 1);
+      tone(1200, 0.12, 'square', 0.16);
+    },
+    fanfare: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.35, 'triangle', 0.24, i * 0.15))
+  };
+
+  // ---------- Spieler-Übersicht ----------
+  function renderPlayers() {
+    const wrap = $('players');
+    wrap.innerHTML = '';
+    state.players.forEach(p => {
+      const card = document.createElement('div');
+      card.className = 'player-card' + (p.id === state.active ? ' sel' : '');
+      const landings = p.rockets ? `<br><span class="champ">🏆 ${p.rockets}× gelandet</span>` : '';
+      card.innerHTML = `
+        <div class="p-name">${p.name}${p.id === state.active ? ' <span class="edit-name" title="Name ändern">✎</span>' : ''}</div>
+        <div class="p-stats">⭐ ${totalStars(p)} Sterne<br>🎖 Level ${playerLevel(p)} · 🚀 ${p.parts}/${PARTS.length}${landings}</div>
+        <div class="p-bar"><i style="width:${p.parts / PARTS.length * 100}%"></i></div>`;
+      card.addEventListener('click', e => {
+        if (e.target.classList.contains('edit-name')) {
+          const input = prompt('Wie heißt du?', p.name);
+          if (input && input.trim()) { p.name = input.trim(); save(); renderPlayers(); }
+          return;
+        }
+        state.active = p.id; save();
+        renderPlayers(); renderLocks();
+      });
+      wrap.appendChild(card);
+    });
+    const add = document.createElement('button');
+    add.className = 'player-add'; add.textContent = '+'; add.title = 'Neuen Spieler hinzufügen';
+    add.addEventListener('click', () => {
+      const input = prompt('Wie heißt der neue Spieler?');
+      if (!input || !input.trim()) return;
+      const p = { id: Date.now(), name: input.trim(), history: [], parts: 0, rockets: 0 };
+      state.players.push(p); state.active = p.id; save();
+      renderPlayers(); renderLocks();
+    });
+    wrap.appendChild(add);
+  }
+
+  // ---------- Einstellungen & Level-Sperren ----------
+  const LEVEL_INFO = {
+    2: '2 Minuten, Zahlen bis 20 und Minus-Aufgaben',
+    3: '3 Minuten, Zahlen bis 50 und das Einmaleins ×'
+  };
+  let hintTimer = null;
+  function showLockHint(text) {
+    $('lock-hint').textContent = text;
+    clearTimeout(hintTimer);
+    hintTimer = setTimeout(() => { $('lock-hint').textContent = ''; }, 4000);
+  }
+  function bindSegment(el, apply) {
+    el.addEventListener('click', e => {
+      const btn = e.target.closest('button'); if (!btn) return;
+      if (btn.classList.contains('locked')) {
+        btn.classList.remove('wiggle'); void btn.offsetWidth; btn.classList.add('wiggle');
+        showLockHint(`🔒 Level ${btn.dataset.lvl} bringt: ${LEVEL_INFO[btn.dataset.lvl]}. Bring deine Rakete zum Planeten, dann ist es frei!`);
+        return;
+      }
+      el.querySelectorAll('button').forEach(b => b.classList.remove('sel'));
+      btn.classList.add('sel');
+      apply(btn.dataset.val);
+    });
+  }
+  bindSegment($('seg-duration'), v => settings.duration = Number(v));
+  bindSegment($('seg-range'), v => settings.max = Number(v));
+  bindSegment($('seg-mult'), v => settings.mult = v);
+  bindSegment($('seg-ops'), v => { settings.ops = v; renderRangeSegments(); });
+
+  function renderRangeSegments() {
+    const isMult = settings.ops === 'mult';
+    $('seg-range').style.display = isMult ? 'none' : 'grid';
+    $('seg-mult').style.display = isMult ? 'grid' : 'none';
+  }
+  // Gesperrte Auswahl fällt auf die höchste freigeschaltete Option zurück
+  function clampSegment(el, apply) {
+    const allowed = [...el.querySelectorAll('button:not(.locked)')];
+    const selected = el.querySelector('button.sel');
+    if (selected && !selected.classList.contains('locked')) return;
+    const fallback = allowed[allowed.length - 1];
+    el.querySelectorAll('button').forEach(b => b.classList.remove('sel'));
+    fallback.classList.add('sel');
+    apply(fallback.dataset.val);
+  }
+  function renderLocks() {
+    const lvl = playerLevel(activePlayer());
+    document.querySelectorAll('.seg button[data-lvl]').forEach(b => {
+      b.classList.toggle('locked', Number(b.dataset.lvl) > lvl);
+    });
+    clampSegment($('seg-duration'), v => settings.duration = Number(v));
+    clampSegment($('seg-range'), v => settings.max = Number(v));
+    clampSegment($('seg-ops'), v => settings.ops = v);
+    $('level-badge').textContent = lvl < MAX_LEVEL
+      ? `🎖 Level ${lvl} von ${MAX_LEVEL} · nächste Rakete bringt Level ${lvl + 1}`
+      : `🎖 Level ${MAX_LEVEL} von ${MAX_LEVEL} · alles freigeschaltet!`;
+    renderRangeSegments();
+  }
+
+  // ---------- Aufgaben ----------
+  const rand = n => 1 + Math.floor(Math.random() * n);
+  let lastTaskKey = '';
+  function newTask() {
+    for (let tries = 0; tries < 30; tries++) {
+      let a, b, answer, text;
+      if (settings.ops === 'mult') {
+        if (settings.mult === 'big') { a = 10 + rand(10); b = rand(10); }
+        else { a = rand(10); b = rand(10); }
+        if (Math.random() < 0.5) [a, b] = [b, a];
+        answer = a * b; text = `${a} × ${b}`;
+      } else if (settings.ops === 'plusminus' && Math.random() < 0.5) {
+        a = rand(settings.max); b = rand(a);
+        answer = a - b; text = `${a} − ${b}`;
+      } else {
+        a = rand(settings.max - 1); b = rand(settings.max - a);
+        answer = a + b; text = `${a} + ${b}`;
+      }
+      if (text !== lastTaskKey) { lastTaskKey = text; return { text, answer }; }
+    }
+    return { text: lastTaskKey, answer: game.task.answer };
+  }
+
+  // ---------- Ring ----------
+  const CIRC = 2 * Math.PI * 46;
+  const ringFill = $('ring-fill');
+  ringFill.style.strokeDasharray = CIRC;
+  function updateRing(remaining, total) {
+    ringFill.style.strokeDashoffset = CIRC * (1 - remaining / total);
+    ringFill.style.stroke = remaining <= 10 ? 'var(--coral)' : 'var(--gold)';
+  }
+
+  // ---------- Challenge-Ablauf ----------
+  function renderTask() {
+    $('task-text').textContent = game.task.text;
+    $('answer-text').innerHTML = game.input === '' ? '<span class="cursor">_</span>' : game.input;
+  }
+
+  function startChallenge() {
+    ensureAudio();
+    const overlay = $('countdown-overlay'), num = $('countdown-number');
+    overlay.classList.add('active');
+    let count = 3;
+    num.textContent = count; sound.tick();
+    const cd = setInterval(() => {
+      count--;
+      if (count > 0) {
+        num.textContent = count; num.style.animation = 'none'; void num.offsetWidth; num.style.animation = '';
+        sound.tick();
+      } else {
+        clearInterval(cd);
+        overlay.classList.remove('active');
+        sound.go();
+        runChallenge();
+      }
+    }, 900);
+  }
+
+  function runChallenge() {
+    const total = settings.duration * 60;
+    game = { stars: 0, input: '', task: null, total, endTime: performance.now() + total * 1000, raf: null, lastTickSecond: null, over: false };
+    game.task = newTask();
+    $('stars-live-count').textContent = '0';
+    updateRing(total, total);
+    renderTask();
+    showScreen('challenge');
+    loop();
+  }
+
+  function loop() {
+    const remaining = Math.max(0, (game.endTime - performance.now()) / 1000);
+    updateRing(remaining, game.total);
+    const sec = Math.ceil(remaining);
+    if (sec <= 5 && sec >= 1 && sec !== game.lastTickSecond) { game.lastTickSecond = sec; sound.tick(); }
+    if (remaining <= 0) { finishChallenge(); return; }
+    game.raf = requestAnimationFrame(loop);
+  }
+
+  function handleKey(key) {
+    if (!game || game.over) return;
+    if (key === 'del') { game.input = game.input.slice(0, -1); renderTask(); return; }
+    if (game.input.length >= 3) return;
+    game.input += key;
+    renderTask();
+    const answerStr = String(game.task.answer);
+    if (game.input.length >= answerStr.length) {
+      if (game.input === answerStr) onCorrect(); else onWrong();
+    }
+  }
+
+  function onCorrect() {
+    game.stars++;
+    $('stars-live-count').textContent = game.stars;
+    sound.correct();
+    const box = $('ring-box');
+    box.classList.add('correct');
+    setTimeout(() => box.classList.remove('correct'), 250);
+    const pop = document.createElement('div');
+    pop.className = 'star-pop'; pop.textContent = '⭐';
+    box.appendChild(pop);
+    setTimeout(() => pop.remove(), 700);
+    game.input = '';
+    game.task = newTask();
+    renderTask();
+  }
+
+  function onWrong() {
+    sound.wrong();
+    const box = $('ring-box');
+    box.classList.add('wrong');
+    setTimeout(() => { box.classList.remove('wrong'); game.input = ''; renderTask(); }, 320);
+  }
+
+  function finishChallenge() {
+    game.over = true;
+    cancelAnimationFrame(game.raf);
+    sound.finish();
+    const p = activePlayer();
+    const prevBest = p.history.reduce((m, h) => Math.max(m, h.stars), 0);
+    const hadHistory = p.history.length > 0;
+    p.history.push({ date: Date.now(), stars: game.stars, duration: settings.duration, max: settings.max, ops: settings.ops, mult: settings.mult });
+
+    // Raketenteil als Preis (mindestens 1 Stern nötig)
+    let reward = null;
+    if (game.stars > 0 && p.parts < PARTS.length) {
+      reward = PARTS[p.parts];
+      p.parts++;
+    }
+    save();
+
+    $('end-headline').textContent = `Super gerechnet, ${p.name}! 🎉`;
+    $('end-stars').textContent = `⭐ ${game.stars}`;
+    $('end-label').textContent = game.stars === 1 ? 'Stern gesammelt' : 'Sterne gesammelt';
+    $('end-best').textContent = game.stars > prevBest && hadHistory ? '🏆 Neuer Rekord!' : '';
+
+    const box = $('reward-box');
+    if (reward) {
+      $('reward-svg').setAttribute('viewBox', reward.vb);
+      const use = $('reward-use');
+      use.setAttribute('href', '#' + reward.sym);
+      use.removeAttribute('transform');
+      if (reward.mirror) use.setAttribute('transform', 'scale(-1,1) translate(-100,0)');
+      $('reward-name').textContent = reward.name;
+      $('reward-progress').textContent = `${p.parts} von ${PARTS.length} Teilen`;
+      box.classList.add('show');
+      setTimeout(sound.reward, 600);
+    } else {
+      box.classList.remove('show');
+    }
+    $('btn-rocket-done').classList.toggle('show', p.parts === PARTS.length);
+    showScreen('end');
+  }
+
+  function quitChallenge() {
+    if (game) { game.over = true; cancelAnimationFrame(game.raf); }
+    goHome();
+  }
+
+  function goHome() {
+    renderPlayers();
+    renderLocks();
+    showScreen('start');
+  }
+
+  // ---------- Sterne-Sammlung ----------
+  const opsLabel = h => h.ops === 'mult' ? '×' : h.ops === 'plusminus' ? '+ −' : '+';
+  const levelLabel = h => h.ops === 'mult'
+    ? (h.mult === 'big' ? 'Großes 1×1' : 'Kleines 1×1')
+    : `bis ${h.max}`;
+  function renderRecord() {
+    const p = activePlayer();
+    const history = p.history.slice().reverse();
+    $('record-title').textContent = `⭐ ${p.name}s Sterne`;
+    const list = $('record-list');
+    list.innerHTML = '';
+    $('record-sub').textContent = history.length
+      ? `${history.length} Challenge${history.length === 1 ? '' : 's'} · ${totalStars(p)} Sterne insgesamt`
+      : '';
+    if (!history.length) {
+      list.innerHTML = '<div class="record-empty">Noch keine Challenge gespielt.<br>Deine erste wartet schon! 🚀</div>';
+      return;
+    }
+    const best = Math.max(...history.map(h => h.stars));
+    history.forEach(h => {
+      const d = new Date(h.date);
+      const card = document.createElement('div');
+      card.className = 'record-card' + (h.stars === best && best > 0 ? ' best' : '');
+      card.innerHTML = `
+        <div class="record-stars">⭐ ${h.stars}</div>
+        <div class="record-info">
+          <div class="record-date">${d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })} · ${d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr</div>
+          <div class="record-tags">${h.duration} Min · ${levelLabel(h)} · ${opsLabel(h)}</div>
+        </div>
+        ${h.stars === best && best > 0 ? '<div class="record-trophy">🏆</div>' : ''}`;
+      list.appendChild(card);
+    });
+  }
+
+  // ---------- Raketen-Screen ----------
+  function renderRocketScreen() {
+    const p = activePlayer();
+    $('rocket-title').textContent = `🚀 ${p.name}s Rakete`;
+    $('rocket-view').innerHTML = rocketSVG(p.parts, true);
+    const complete = p.parts === PARTS.length;
+    $('rocket-sub').textContent = complete
+      ? 'Alle Teile gesammelt – startklar auf der Rampe!'
+      : `${p.parts} von ${PARTS.length} Teilen gesammelt`;
+    $('btn-launch').style.display = complete ? 'inline-block' : 'none';
+    $('btn-replay').style.display = p.rockets > 0 ? 'inline-block' : 'none';
+    $('champ-badge').style.display = p.rockets > 0 ? 'block' : 'none';
+    $('champ-badge').textContent = `🏆 ${p.rockets} Rakete${p.rockets === 1 ? '' : 'n'} auf dem Planeten gelandet`;
+  }
+
+  // ---------- Start-Animation ----------
+  const launchOverlay = $('launch-overlay');
+  let launchTimers = [];
+  function clearLaunchTimers() { launchTimers.forEach(clearTimeout); launchTimers = []; }
+  const later = (fn, ms) => launchTimers.push(setTimeout(fn, ms));
+
+  const STAGES = ['rumble', 'flying', 'approach', 'zoom', 'landing', 'boom', 'finale'];
+
+  function spawnFragments() {
+    const zone = $('l-landzone');
+    zone.querySelectorAll('.l-frag').forEach(f => f.remove());
+    const colors = ['#ffc93c', '#ff8a3c', '#dfe3fa', '#ff6b6b', '#a7aed6'];
+    for (let i = 0; i < 18; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const dist = 90 + Math.random() * 150;
+      const frag = document.createElement('div');
+      frag.className = 'l-frag';
+      frag.style.background = colors[i % colors.length];
+      frag.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
+      frag.style.setProperty('--ty', `${Math.sin(angle) * dist}px`);
+      frag.style.animationDelay = `${Math.random() * 0.12}s`;
+      zone.appendChild(frag);
+    }
+  }
+
+  function playLaunch(isReplay) {
+    ensureAudio();
+    const p = activePlayer();
+    if (!isReplay) {
+      const levelBefore = playerLevel(p);
+      p.rockets++;
+      p.parts = 0; // Rakete ist verglüht – eine neue kann gebaut werden
+      save();
+      const levelAfter = playerLevel(p);
+      $('l-unlock-line').textContent = levelAfter > levelBefore
+        ? `✨ Level ${levelAfter} frei: ${LEVEL_INFO[levelAfter]}`
+        : '✨ Alle Level sind frei – jetzt zählt nur noch Tempo!';
+    }
+    $('l-champ-line').textContent = `${p.name}, du bist Schnell-Rechen-Champion! 🏆`;
+    $('l-rocket').innerHTML = '<div class="l-glow"></div>' + rocketSVG(PARTS.length, false);
+    $('l-land').innerHTML = rocketSVG(PARTS.length, false);
+    clearLaunchTimers();
+    launchOverlay.classList.remove(...STAGES);
+    launchOverlay.classList.add('active');
+    void launchOverlay.offsetWidth;
+    // Timeline: Rampe → Abflug → Planet → Landung → Explosion → Schriftzug
+    later(() => { launchOverlay.classList.add('rumble'); sound.launch(); }, 400);
+    later(() => launchOverlay.classList.add('flying'), 2200);
+    later(() => launchOverlay.classList.add('approach'), 3400);
+    later(() => launchOverlay.classList.add('zoom'), 6200);
+    later(() => launchOverlay.classList.add('landing'), 6600);
+    later(() => { launchOverlay.classList.add('boom'); spawnFragments(); sound.boom(); }, 9200);
+    later(() => { launchOverlay.classList.add('finale'); sound.fanfare(); }, 10200);
+  }
+  function endLaunch() {
+    clearLaunchTimers();
+    launchOverlay.classList.remove('active', ...STAGES);
+    renderRocketScreen();
+    renderLocks();
+    renderPlayers();
+    showScreen('rocket');
+  }
+  $('l-skip').addEventListener('click', () => {
+    clearLaunchTimers();
+    launchOverlay.classList.remove('rumble');
+    launchOverlay.classList.add('flying', 'approach', 'zoom', 'landing', 'boom', 'finale');
+    sound.fanfare();
+  });
+  $('l-done').addEventListener('click', endLaunch);
+
+  // ---------- Eingaben ----------
+  $('keypad').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-key]');
+    if (btn) handleKey(btn.dataset.key);
+  });
+  document.addEventListener('keydown', e => {
+    if (!screens.challenge.classList.contains('active')) return;
+    if (/^[0-9]$/.test(e.key)) handleKey(e.key);
+    if (e.key === 'Backspace') handleKey('del');
+  });
+
+  $('btn-start').addEventListener('click', startChallenge);
+  $('btn-quit').addEventListener('click', quitChallenge);
+  $('btn-again').addEventListener('click', startChallenge);
+  $('btn-record').addEventListener('click', () => { renderRecord(); showScreen('record'); });
+  $('btn-rocket').addEventListener('click', () => { renderRocketScreen(); showScreen('rocket'); });
+  $('btn-rocket-done').addEventListener('click', () => { renderRocketScreen(); showScreen('rocket'); });
+  $('btn-launch').addEventListener('click', () => playLaunch(false));
+  $('btn-replay').addEventListener('click', () => playLaunch(true));
+  $('btn-end-home').addEventListener('click', goHome);
+  $('btn-record-home').addEventListener('click', goHome);
+  $('btn-rocket-home').addEventListener('click', goHome);
+
+  renderPlayers();
+  renderLocks();
+</script>
+</body>
+</html>
